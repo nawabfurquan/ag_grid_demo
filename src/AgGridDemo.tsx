@@ -1,60 +1,59 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useMemo, useRef, useCallback } from 'react';
 import { AgGridReact } from 'ag-grid-react';
 import { ModuleRegistry, AllCommunityModule, themeQuartz, colorSchemeDark } from 'ag-grid-community';
-import type { ColDef } from 'ag-grid-community';
+import type { ColDef, GridReadyEvent, IDatasource } from 'ag-grid-community';
+import { createRowByIndex } from './utils';
 
 ModuleRegistry.registerModules([AllCommunityModule]);
 
-interface IRow {
-  mission: string;
-  company: string;
-  location: string;
-  date: string;
-  time: string;
-  rocket: string;
-  price: number;
-  successful: boolean;
-}
-
 const AgGridDemo = () => {
-  // Simple sample data - just 5 people
-  const [rowData, setRowData] = useState<IRow[]>([]);
+  const gridRef = useRef<AgGridReact>(null);
 
-  // Column definitions - simple 3 columns
-  const [colDefs, setColDefs] = useState<ColDef[]>([
-    { field: "mission" },
-    { field: "company" },
-    { field: "location" },
-    { field: "date" },
-    { field: "price" },
-    { field: "successful" },
-    { field: "rocket" }
-  ]);
+  const colDefs = useMemo<ColDef[]>(() => [
+    { headerName: "List 1", field: "list1" },
+    { headerName: "List 2", field: "list2" },
+  ], []);
 
-  useEffect(() => {
-    fetch('https://www.ag-grid.com/example-assets/space-mission-data.json') // Fetch data from server
-      .then(result => result.json()) // Convert to JSON
-      .then(rowData => setRowData(rowData)); // Update state of `rowData`
-  }, [])
 
-  // Default settings for all columns
   const defaultColDef = useMemo<ColDef>(() => ({
-    flex: 1,          // Columns will share available space equally
-    sortable: true,   // Enable sorting on all columns
-    filter: true,     // Enable filtering on all columns
+    flex: 1,
   }), []);
 
   const myTheme = themeQuartz.withPart(colorSchemeDark);
+
+  const onGridReady = useCallback((params: GridReadyEvent) => {
+    const datasource: IDatasource = {
+      rowCount: undefined,
+      getRows: (rowParams) => {
+        setTimeout(() => {
+          console.log("Requesting rows from index:", rowParams.startRow, "to", rowParams.endRow);
+          
+          // Generate rows by index
+          const rowsThisPage = [];
+          for (let i = rowParams.startRow; i < rowParams.endRow; i++) {
+            rowsThisPage.push(createRowByIndex(i));
+          }
+
+          rowParams.successCallback(rowsThisPage);
+        }, 500);
+      }
+    }
+    params.api.setGridOption('datasource', datasource);
+  }, []);
 
   return (
     <div
       style={{ height: 600, width: '100%' }}
     >
       <AgGridReact
+        ref={gridRef}
         theme={myTheme}
-        rowData={rowData}
         columnDefs={colDefs}
         defaultColDef={defaultColDef}
+        rowModelType='infinite'
+        cacheBlockSize={2000}    
+        maxBlocksInCache={50}
+        onGridReady={onGridReady}
       />
     </div>
   );
