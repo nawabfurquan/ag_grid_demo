@@ -1,10 +1,11 @@
 import './App.css'
-import AgGridDemo from './AgGridDemo'
+import AgGridTest from './AgGridTest'
+// import AgGridDemo from './AgGridDemo'
 
 function App() {
   return (
     <div className="App">
-      <AgGridDemo />
+      <AgGridTest />
     </div>
   )
 }
